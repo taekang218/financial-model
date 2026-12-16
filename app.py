@@ -31,12 +31,9 @@ STOCK = {
     "assets": ["Assets"],
     "equity": ["StockholdersEquity",
                "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
-    "ltd_nc": ["LongTermDebtNoncurrent", "LongTermDebtAndCapitalLeaseObligations"],
-    "ltd_total": ["LongTermDebt"],
-    "ltd_cur": ["LongTermDebtCurrent", "LongTermDebtAndCapitalLeaseObligationsCurrent"],
-    "debt_cur": ["DebtCurrent"],
-    "stb": ["ShortTermBorrowings"],
-    "cp": ["CommercialPaper"],
+    "liabilities": ["Liabilities"],
+    "liab_equity": ["LiabilitiesAndStockholdersEquity"],
+    "equity_nci": ["StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
     "shares_out": ["CommonStockSharesOutstanding"],
 }
 EPS = ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted", "EarningsPerShareBasic"]
@@ -114,12 +111,8 @@ def build_table(facts, splits, closes):
     t["EBITDA"] = g["opinc"] + g["da"].fillna(g["dep"] + g["amort"].fillna(0))
     t["Net income"] = g["net"]
     t["Assets"] = g["assets"]
-    short = g["debt_cur"].fillna(
-        pd.concat([g["ltd_cur"], g["stb"], g["cp"]], axis=1).sum(axis=1, min_count=1))
-    other_short = pd.concat([g["stb"], g["cp"]], axis=1).sum(axis=1, min_count=1)
-    with_nc = g["ltd_nc"] + short.fillna(0)
-    with_total = g["ltd_total"] + other_short.fillna(0)
-    t["Debt"] = with_nc.fillna(with_total).fillna(short)
+    t["Total liabilities"] = g["liabilities"].fillna(
+        g["liab_equity"] - g["equity_nci"].fillna(g["equity"]))
     t["Equity"] = g["equity"]
     t["OCF"] = g["ocf"]
     t["FCF"] = g["ocf"] - g["capex"]
@@ -281,7 +274,7 @@ def main():
         st.markdown("""
 - **Source:** 10-K filings on SEC EDGAR (latest reported or restated figure); prices from Yahoo Finance.
 - **EBITDA** = operating income + depreciation & amortization
-- **Debt** = long-term debt + current debt and short-term borrowings (excludes most leases)
+- **Total liabilities** = as reported; if not reported, total liabilities & equity − total equity
 - **FCF** = operating cash flow − capital expenditures
 - **BPS** = equity ÷ shares outstanding (weighted shares if not reported)
 - **PER / PBR** = fiscal year-end closing price ÷ EPS / BPS (blank if EPS or BPS is negative)
