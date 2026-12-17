@@ -215,6 +215,23 @@ def display_table(t):
     return pd.DataFrame(fmt).T
 
 
+def price_history(closes, years):
+    start = closes.index[-1] - pd.DateOffset(years=years)
+    return closes[closes.index >= start].rename("Price (USD)")
+
+
+def stock_chart(closes, ticker):
+    st.subheader(f"{ticker} stock price")
+    if closes is None or closes.empty:
+        st.info("Stock price history is unavailable right now. Try again in a few minutes.")
+        return
+    years = st.radio("Period", [1, 5, 10, 15], index=3, horizontal=True,
+                     format_func=lambda y: f"{y}Y")
+    st.line_chart(price_history(closes, years))
+    st.caption("Daily closing price from Yahoo Finance, adjusted for stock splits (not dividends). "
+               "Companies listed less than 15 years ago start at their listing date.")
+
+
 def main():
     st.set_page_config(page_title="Financial Model", page_icon="📊", layout="wide")
     left, _ = st.columns([1, 2])
@@ -258,6 +275,7 @@ def main():
 
     if t.empty:
         st.info("This company has no annual US GAAP data at the SEC (common for foreign companies).")
+        stock_chart(closes, ticker)
         return
 
     st.subheader("Annual financials")
@@ -282,6 +300,8 @@ def main():
 - Per-share figures are adjusted for later stock splits.
 - Companies tag their filings differently, so **check important numbers against the 10-K.**
 """)
+
+    stock_chart(closes, ticker)
 
 
 if __name__ == "__main__":
